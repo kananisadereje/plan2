@@ -1,4 +1,12 @@
-{% extends 'base.html' %}{% block c %}<h1 class="h4">{{t.dashboard}}</h1><div class="row g-3"><div class="col-lg-7"><div class="panel"><canvas id="ch" height="130"></canvas></div></div>
+{% extends 'base.html' %}{% block c %}<h1 class="h4">{{t.dashboard}}</h1><div class="row g-3">
+<div class="col-lg-7"><div class="panel"><h2 class="h6">Planning vs {{t.performance}}</h2><canvas id="planChart" height="130"></canvas></div></div>
 <div class="col-lg-5"><div class="panel"><b>{{t.pending}}:</b> {{pend}}<hr>{% for k in kpi %}<div class="mb-2">{{k.title}} <span class="float-end">{{k.pct or 0}}%</span>
-<div class="progress" style="height:6px"><div class="progress-bar bg-success" style="width:{{[k.pct or 0,100]|min}}%"></div></div></div>{% else %}{{t.empty}}{% endfor %}</div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3"></script><script>fetch('/api/monthly').then(r=>r.json()).then(d=>new Chart(ch,{type:'bar',data:{labels:d.labels,datasets:[{label:'{{t.monthly}}',data:d.data,backgroundColor:'#1e6b4a'}]}}))</script>{% endblock %}
+<div class="progress" style="height:6px"><div class="progress-bar bg-success" style="width:{{[k.pct or 0,100]|min}}%"></div></div></div>{% else %}{{t.empty}}{% endfor %}</div></div>
+<div class="col-12"><div class="panel"><h2 class="h6">{{t.activity}} {{t.plan}} vs {{t.performance}}</h2><canvas id="activityChart" height="110"></canvas></div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3"></script>
+<script>fetch('/api/dashboard').then(function(r){return r.json()}).then(function(d){
+new Chart(document.getElementById('planChart'),{type:'bar',data:{labels:d.labels,datasets:[{label:'{{t.plan}}',data:d.planned,backgroundColor:'#1e6b4a'},{label:'{{t.achieved}}',data:d.achieved,backgroundColor:'#b3402e'}]},options:{responsive:true,scales:{y:{beginAtZero:true}}}});
+new Chart(document.getElementById('activityChart'),{type:'bar',data:{labels:d.activities.map(function(a){return a.label}),datasets:[{label:'{{t.plan}}',data:d.activities.map(function(a){return a.planned}),backgroundColor:'#1e6b4a'},{label:'{{t.achieved}}',data:d.activities.map(function(a){return a.achieved}),backgroundColor:'#b3402e'}]},options:{indexAxis:'y',responsive:true,scales:{x:{beginAtZero:true}}}});
+});
+</script>{% endblock %}

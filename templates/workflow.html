@@ -1,0 +1,39 @@
+{% extends 'base.html' %}{% block c %}
+<h1 class="h4 mb-1">{{t.workflow}}</h1><p class="text-muted small mb-3">Chain: User → Team Leader → Supervisor → Director</p>
+{% if next_role %}
+<section class="panel mb-4"><h2 class="h6">Send to {{t[next_role]}}</h2>
+{% if recipients and docs %}<form method="post" class="row g-2 align-items-end">
+	<input type="hidden" name="do" value="send">
+	<div class="col-md-6"><label class="form-label">Document</label><select name="item" class="form-select" required>
+		<option value="" selected disabled>Select a document</option>
+		{% for d in docs %}<option value="{{d.value}}">{{d.label}}</option>{% endfor %}
+	</select></div>
+	<div class="col-md-4"><label class="form-label">Recipient</label><select name="to_user" class="form-select" required>
+		{% for u in recipients %}<option value="{{u.id}}">{{u.full_name}} ({{u.role}})</option>{% endfor %}
+	</select></div>
+	<div class="col-md-2"><button class="btn btn-g w-100">Send</button></div>
+</form>{% else %}<p class="small text-muted mb-0">No {{t[next_role]}} in your office, or no document is available to send.</p>{% endif %}
+</section>
+{% endif %}
+
+<h2 class="h6">Inbox</h2>
+<div class="panel table-responsive mb-4"><table class="table table-sm table-bordered align-middle mb-0"><thead><tr><th>From</th><th>Document</th><th>Status</th><th>Comment</th><th>Open / edit</th><th>Decision</th><th>Score</th></tr></thead><tbody>
+{% for r in inbox %}<tr>
+	<td>{{r.from_name or r.from_role}}</td>
+	<td>{% if r.entity=='plan' %}{{r.year}} · {{r.plan_title or 'Plan #' ~ r.entity_id}}{% else %}{{r.activity_title or 'Performance #' ~ r.entity_id}} · {{r.perf_date}}{% endif %}</td>
+	<td>{{r.status}}</td><td>{{r.comment or '-'}}</td>
+	<td>{% if r.entity=='plan' %}<a href="{{url_for('planning')}}">Planning</a>{% else %}<a href="{{url_for('performance', period='daily', edit=r.entity_id)}}">Performance</a>{% endif %}</td>
+	<td>{% if r.status in ('pending','accepted') %}<div class="d-flex gap-1">
+		<form method="post"><input type="hidden" name="do" value="accept"><input type="hidden" name="id" value="{{r.id}}"><input name="comment" class="form-control form-control-sm" style="width:120px" placeholder="Comment"><button class="btn btn-sm btn-g">Accept</button></form>
+		<form method="post"><input type="hidden" name="do" value="reply"><input type="hidden" name="id" value="{{r.id}}"><input name="comment" class="form-control form-control-sm" style="width:120px" placeholder="Comment"><button class="btn btn-sm btn-outline-dark">Reply</button></form>
+	</div>{% else %}-{% endif %}</td>
+	<td>{% set sc=scores.get(r.entity ~ ':' ~ r.entity_id) %}{% if current_user.role=='director' %}<form method="post" class="d-flex gap-1 align-items-center"><input type="hidden" name="do" value="score"><input type="hidden" name="entity" value="{{r.entity}}"><input type="hidden" name="entity_id" value="{{r.entity_id}}"><select name="score" class="form-select form-select-sm" style="width:60px">{% for n in range(1,6) %}<option value="{{n}}" {{'selected' if sc and sc.score==n else ''}}>{{n}}</option>{% endfor %}</select><input name="comment" class="form-control form-control-sm" style="width:90px" value="{{sc.comment if sc else ''}}" placeholder="Comment"><button class="btn btn-sm btn-outline-dark">Set</button></form>{% elif sc %}{{sc.score}} ({{sc.scorer or '-'}}){% else %}-{% endif %}</td>
+</tr>{% else %}<tr><td colspan="7" class="text-muted">Nothing here yet.</td></tr>{% endfor %}</tbody></table></div>
+
+<h2 class="h6">Sent</h2>
+<div class="panel table-responsive"><table class="table table-sm table-bordered align-middle mb-0"><thead><tr><th>To</th><th>Document</th><th>Status</th><th>Comment</th><th>Sent</th></tr></thead><tbody>
+{% for r in sent %}<tr><td>{{r.to_name or r.to_role}}</td>
+	<td>{% if r.entity=='plan' %}{{r.year}} · {{r.plan_title or 'Plan #' ~ r.entity_id}}{% else %}{{r.activity_title or 'Performance #' ~ r.entity_id}} · {{r.perf_date}}{% endif %}</td>
+	<td>{{r.status}}</td><td>{{r.comment or '-'}}</td><td>{{r.sent_at}}</td></tr>
+{% else %}<tr><td colspan="5" class="text-muted">Nothing sent yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

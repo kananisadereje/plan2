@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block c %}
+<div class="d-flex justify-content-between align-items-center mb-2"><h1 class="h4 mb-0">{{t.dispatch}}</h1><a class="btn btn-sm btn-outline-dark" href="{{url_for('home')}}">{{t.dashboard}}</a></div>
+{% if err == 'noroute' %}<div class="alert alert-warning py-2">No valid destination was selected. Choose one of the destinations configured for your office.</div>{% endif %}
+
+<div class="panel mb-3">
+	<b>Your office:</b> {{myoffice.name if myoffice else 'Not assigned'}}
+	{% if myoffice %}<span class="text-muted">({{myoffice.level}})</span>{% endif %}
+	&nbsp;·&nbsp; <b>Destinations:</b>
+	{% if targets %}{% for x in targets %}{{x.name}} <span class="text-muted">({{x.reason}})</span>{% if not loop.last %}, {% endif %}{% endfor %}
+	{% else %}None (end of the chain){% endif %}
+</div>
+
+{% if myoffice and targets %}
+<section class="panel mb-3"><h2 class="h6">Send planning or performance</h2>
+<form method="post" class="row g-2 align-items-end">
+	<input type="hidden" name="do" value="send">
+	<div class="col-md-5"><label class="form-label">Document</label><select name="item" class="form-select" required>
+		<option value="" selected disabled>Select a document</option>
+		<optgroup label="Planning">
+		{% for p in plans %}<option value="plan:{{p.id}}">{{p.year}} · {{p.title}} ({{p.status}})</option>{% endfor %}
+		</optgroup>
+		<optgroup label="Performance">
+		{% for r in perfs %}<option value="performance:{{r.id}}">{{r.year}} · {{r.title}}</option>{% endfor %}
+		</optgroup>
+	</select></div>
+	<div class="col-md-5"><label class="form-label">Send to</label><select name="to_office" class="form-select" required>
+		{% for x in targets %}<option value="{{x.id}}">{{x.name}} — {{x.reason}}</option>{% endfor %}
+	</select></div>
+	<div class="col-md-2"><button class="btn btn-g w-100">Send</button></div>
+</form></section>
+{% endif %}
+
+<h2 class="h6">Inbox (needs your decision)</h2>
+<div class="panel table-responsive mb-4"><table class="table table-sm table-bordered align-middle mb-0">
+<thead><tr><th>Document</th><th>From</th><th>Sent by</th><th>Sent at</th><th>Open / edit</th><th>Decision</th><th>Score</th></tr></thead><tbody>
+{% for d in inbox %}<tr>
+	<td><a href="{{url_for('dispatch', entity=d.entity, entity_id=d.entity_id)}}">{{d.item_title}}</a> <span class="badge text-bg-light">{{d.entity}}</span></td>
+	<td>{{d.from_name or '-'}}</td><td>{{d.sender or '-'}}</td><td>{{d.sent_at.strftime('%Y-%m-%d %H:%M') if d.sent_at else '-'}}</td>
+	<td>{% if d.entity=='plan' %}<a href="{{url_for('planning')}}">Planning</a>{% else %}<a href="{{url_for('performance', period='daily', edit=d.entity_id)}}">Performance</a>{% endif %} <button type="button" class="btn btn-sm btn-outline-dark" onclick="viewDocument('{{d.entity}}',{{d.entity_id}})">View document</button></td>
+	<td><form method="post" class="d-flex gap-1 align-items-center">
+		<input type="hidden" name="do" value="decide"><input type="hidden" name="id" value="{{d.id}}">
+		<input name="comment" class="form-control form-control-sm" placeholder="Comment" style="width:110px">
+		<button name="decision" value="approved" class="btn btn-sm btn-g">{{t.approve}}</button>
+		<button name="decision" value="rejected" class="btn btn-sm btn-outline-danger">{{t.reject}}</button>
+	</form></td>
+	<td>{% set sc=scores.get(d.entity ~ ':' ~ d.entity_id) %}{% if current_user.role=='director' %}<form method="post" class="d-flex gap-1 align-items-center"><input type="hidden" name="do" value="score"><input type="hidden" name="entity" value="{{d.entity}}"><input type="hidden" name="entity_id" value="{{d.entity_id}}"><select name="score" class="form-select form-select-sm" style="width:60px">{% for n in range(1,6) %}<option value="{{n}}" {{'selected' if sc and sc.score==n else ''}}>{{n}}</option>{% endfor %}</select><input name="comment" class="form-control form-control-sm" style="width:90px" value="{{sc.comment if sc else ''}}" placeholder="Comment"><button class="btn btn-sm btn-outline-dark">Set</button></form>{% elif sc %}{{sc.score}} ({{sc.scorer or '-'}}){% else %}-{% endif %}</td>
+</tr>{% else %}<tr><td colspan="7" class="text-muted">{{t.empty}}</td></tr>{% endfor %}
+</tbody></table></div>
+
+<h2 class="h6">Sent</h2>
+<div class="panel table-responsive mb-4"><table class="table table-sm table-bordered mb-0">
+<thead><tr><th>Document</th><th>To</th><th>Sent at</th><th>Status</th><th>Decided by</th><th>History</th></tr></thead><tbody>
+{% for d in sent %}<tr><td>{{d.item_title}} <span class="badge text-bg-light">{{d.entity}}</span></td><td>{{d.to_name or '-'}}</td>
+	<td>{{d.sent_at.strftime('%Y-%m-%d %H:%M') if d.sent_at else '-'}}</td>
+	<td><span class="badge text-bg-{{'success' if d.status=='approved' else 'danger' if d.status=='rejected' else 'secondary'}}">{{d.status}}</span></td>
+	<td>{{d.decider or '-'}}</td><td><button type="button" class="btn btn-sm btn-outline-dark" onclick="viewDocument('{{d.entity}}',{{d.entity_id}})">View document</button> <a href="{{url_for('dispatch', entity=d.entity, entity_id=d.entity_id)}}">History</a></td></tr>
+{% else %}<tr><td colspan="6" class="text-muted">{{t.empty}}</td></tr>{% endfor %}
+</tbody></table></div>
+
+{% if history %}
+<h2 class="h6">Routing history</h2>
+<div class="panel table-responsive"><table class="table table-sm table-bordered mb-0">
+<thead><tr><th>#</th><th>From</th><th>To</th><th>Sent by</th><th>Sent at</th><th>Status</th><th>Decided by</th><th>Comment</th></tr></thead><tbody>
+{% for d in history %}<tr><td>{{loop.index}}</td><td>{{d.from_name or '-'}}</td><td>{{d.to_name or '-'}}</td>
+	<td>{{d.sender or '-'}}</td><td>{{d.sent_at.strftime('%Y-%m-%d %H:%M') if d.sent_at else '-'}}</td>
+	<td><span class="badge text-bg-{{'success' if d.status=='approved' else 'danger' if d.status=='rejected' else 'secondary'}}">{{d.status}}</span></td>
+	<td>{{d.decider or '-'}}</td><td>{{d.comment or '-'}}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+
+<div class="modal fade" id="docModal" tabindex="-1" aria-labelledby="docTitle" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h2 class="modal-title h6" id="docTitle">Document</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body" id="docBody"><div class="text-muted">Loading...</div></div><div class="modal-footer"><button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Close</button></div></div></div></div>
+<script>
+function esc(v){return String(v==null?'-':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function viewDocument(entity,id){fetch('/api/document/'+encodeURIComponent(entity)+'/'+encodeURIComponent(id)).then(function(r){if(!r.ok)throw new Error('Document not found');return r.json()}).then(function(d){document.getElementById('docTitle').textContent=d.title;var keys=Object.keys(d.rows[0]||{});var labels={title:'Activity',perf_date:'Date',quantity:'Achieved',annual_target:'Annual target',unit:'Unit',weight:'Weight',past_year_performance:'Past year performance',assigned_to:'Assigned to',accepted_status:'Status',status:'Status',notes:'Notes',plan_status:'Plan status',id:'ID'};var html='<div class="table-responsive"><table class="table table-sm table-bordered mb-0"><thead><tr>'+keys.map(function(k){return '<th>'+esc(labels[k]||k)+'</th>'}).join('')+'</tr></thead><tbody>';if(!d.rows.length)html+='<tr><td class="text-muted" colspan="'+keys.length+'">Nothing here yet.</td></tr>';d.rows.forEach(function(row){html+='<tr>'+keys.map(function(k){return '<td>'+esc(row[k])+'</td>'}).join('')+'</tr>'});html+='</tbody></table></div>';document.getElementById('docBody').innerHTML=html;new bootstrap.Modal(document.getElementById('docModal')).show()}).catch(function(e){document.getElementById('docBody').innerHTML='<div class="alert alert-warning mb-0">'+esc(e.message)+'</div>';new bootstrap.Modal(document.getElementById('docModal')).show()})}
+</script>
+{% endblock %}

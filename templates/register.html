@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block l %}
-<main class="container py-4" style="max-width:900px">
+<main class="container py-4" style="max-width:960px">
   <h1 class="h3">Create an account</h1>
   {% if submitted %}
   <div class="alert alert-success">Registration received. An administrator must approve your account before you can sign in.</div>
@@ -7,21 +7,62 @@
   {% else %}
   {% if err %}<div class="alert alert-danger">{{err}}</div>{% endif %}
   <form method="post" enctype="multipart/form-data" class="panel row g-3">
-    <div class="col-md-6"><label class="form-label">Full name</label><input name="full_name" class="form-control" required></div>
-    <div class="col-md-6"><label class="form-label">FAN number</label><input name="fan_number" class="form-control" required></div>
-    <div class="col-md-4"><label class="form-label">Country</label><input name="country" class="form-control" required></div>
-    <div class="col-md-4"><label class="form-label">State</label><input name="state" class="form-control" required></div>
-    <div class="col-md-4"><label class="form-label">City or county</label><input name="city_county" class="form-control" required></div>
-    <div class="col-md-4"><label class="form-label">District</label><input name="district" class="form-control" required></div>
-    <div class="col-md-4"><label class="form-label">Type of job</label><input name="job_type" class="form-control" required></div>
-    <div class="col-md-4"><label class="form-label">Office working</label><input name="office_working" class="form-control" required></div>
-    <div class="col-md-6"><label class="form-label">Phone number</label><input name="phone_number" type="tel" class="form-control" required></div>
-    <div class="col-md-6"><label class="form-label">Email</label><input name="email" type="email" class="form-control" required></div>
-    <div class="col-md-6"><label class="form-label">Profile photo</label><input name="profile_photo" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" required></div>
-    <div class="col-md-6"><label class="form-label">Password</label><input name="password" type="password" minlength="8" autocomplete="new-password" class="form-control" required></div>
-    <div class="col-md-6"><label class="form-label">Confirm password</label><input name="confirm_password" type="password" minlength="8" autocomplete="new-password" class="form-control" required></div>
+    <div class="col-md-4"><label class="form-label">Full name</label><input name="full_name" class="form-control" required></div>
+    <div class="col-md-4"><label class="form-label">Email</label><input name="email" type="email" class="form-control" required></div>
+    <div class="col-md-4"><label class="form-label">Password</label><input name="password" type="password" minlength="8" autocomplete="new-password" class="form-control" required></div>
+    <div class="col-md-4"><label class="form-label">Confirm password</label><input name="confirm_password" type="password" minlength="8" autocomplete="new-password" class="form-control" required></div>
+    <div class="col-md-4"><label class="form-label">Country</label><select name="country" class="form-select" required><option value="Ethiopia">Ethiopia</option><option value="Kenya">Kenya</option><option value="Somalia">Somalia</option><option value="South Sudan">South Sudan</option></select></div>
+    <div class="col-md-4"><label class="form-label">Region</label><select name="region" id="region" class="form-select" required><option value="">Select region</option>{% for a in regions %}<option value="{{a.id}}">{{a.name}}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label">City or zone</label><select name="area_2" id="area2" class="form-select"><option value="">Select city or zone</option></select></div>
+    <div class="col-md-4" id="subcityWrap"><label class="form-label">Sub-city</label><select name="subcity" id="subcity" class="form-select"><option value="">Select sub-city</option></select></div>
+    <div class="col-md-4" id="woredaWrap"><label class="form-label">Woreda</label><select name="woreda" id="woreda" class="form-select"><option value="">Select woreda</option></select></div>
+    <div class="col-md-4"><label class="form-label">Sex</label><select name="sex" class="form-select" required><option value="">Select sex</option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
+    <div class="col-md-4"><label class="form-label">Age</label><select name="age" id="age" class="form-select" required><option value="">Select age</option><option value="18-24">18-24</option><option value="25-34">25-34</option><option value="35-44">35-44</option><option value="45-54">45-54</option><option value="55+">55+</option><option value="Specify">Specify age</option></select></div>
+    <div class="col-md-4" id="ageOtherWrap"><label class="form-label">Specify age</label><input name="age_other" id="ageOther" type="number" min="1" max="120" class="form-control"></div>
+    <div class="col-md-4"><label class="form-label">Office name</label><select name="office_id" id="officeSelect" class="form-select" required><option value="">Select office</option></select></div>
+    <div class="col-md-4"><label class="form-label">Job position</label><select name="job_type" id="jobType" class="form-select" required><option value="Expert">Expert</option><option value="Leader">Leader</option><option value="Other">Other</option></select></div>
+    <div class="col-md-4" id="jobOtherWrap"><label class="form-label">Specify job position</label><input name="job_type_other" id="jobTypeOther" class="form-control"></div>
+    <div class="col-md-4"><label class="form-label">FAN number</label><input name="fan_number" class="form-control" required></div>
+    <div class="col-md-4"><label class="form-label">Phone number</label><input name="phone_number" type="tel" class="form-control" required></div>
+    <div class="col-md-4"><label class="form-label">Profile photo</label><input name="profile_photo" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" required></div>
     <div class="col-12 d-flex gap-3 align-items-center"><button class="btn btn-g">Submit registration</button><a href="{{ url_for('login') }}">Already registered? Sign in</a></div>
   </form>
+  <script>
+  (function(){
+    var areas={{ areas_json|tojson }};
+    var offices={{ offices_json|tojson }};
+    var region=document.getElementById('region'),area2=document.getElementById('area2'),subcity=document.getElementById('subcity'),woreda=document.getElementById('woreda'),office=document.getElementById('officeSelect');
+    function children(pid,levels){return areas.filter(function(a){return String(a.parent_id||'')===String(pid||'')&&(!levels||levels.indexOf(a.level)>=0)}).sort(function(a,b){return a.id-b.id})}
+    function fill(sel,list,label){
+      var current=sel.value;sel.innerHTML='';
+      var opt=document.createElement('option');opt.value='';opt.textContent=label;sel.appendChild(opt);
+      list.forEach(function(a){var o=document.createElement('option');o.value=a.id;o.textContent=a.name+' ('+a.level+')';sel.appendChild(o)});
+      sel.value=Array.prototype.some.call(sel.options,function(o){return o.value===current})?current:'';
+    }
+    function pick(id){return areas.filter(function(a){return String(a.id)===String(id)})[0]}
+    function refresh(){
+      fill(area2,children(region.value,['city','zone']),'Select city or zone');
+      var city=pick(area2.value),isCity=!!city&&city.level==='city',isZone=!!city&&city.level==='zone';
+      document.getElementById('subcityWrap').classList.toggle('d-none',!isCity);
+      if(isCity)fill(subcity,children(city.id,['subcity']),'Select sub-city');else subcity.value='';
+      var sub=pick(subcity.value);
+      var woredas=isZone?children(city.id,['woreda']):(sub?children(sub.id,['woreda']):(isCity?children(city.id,['woreda']):[]));
+      document.getElementById('woredaWrap').classList.toggle('d-none',!(isCity||isZone));
+      woreda.required=isZone;
+      fill(woreda,woredas,'Select woreda');
+      var area=woreda.value||subcity.value||area2.value||region.value;
+      fill(office,offices.filter(function(o){return !area||String(o.area_id)===String(area)}),'Select office');
+      var ageOtherWrap=document.getElementById('ageOtherWrap'),ageOther=document.getElementById('ageOther');
+      var specifyAge=document.getElementById('age').value==='Specify';
+      ageOtherWrap.classList.toggle('d-none',!specifyAge);ageOther.required=specifyAge;
+      var jobOtherWrap=document.getElementById('jobOtherWrap'),jobOther=document.getElementById('jobTypeOther');
+      var otherJob=document.getElementById('jobType').value==='Other';
+      jobOtherWrap.classList.toggle('d-none',!otherJob);jobOther.required=otherJob;
+    }
+    [region,area2,subcity,woreda,document.getElementById('age'),document.getElementById('jobType')].forEach(function(s){s.addEventListener('change',refresh)});
+    refresh();
+  })();
+  </script>
   {% endif %}
 </main>
 {% endblock %}

@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block c %}
+<h1 class="h4">{{t.organization}}</h1>
+<p class="text-muted small mb-3">Federal → region (must have city/zone) or chartered city → sub-city → woreda. Sector offices forward plans and performance to the same-type office at the next level and to their administrative office; the region forwards to the President's office.</p>
+
+<h2 class="h6">Areas</h2>
+<form method="post" class="panel row g-2 mb-3"><input type="hidden" name="do" value="area">
+	<div class="col-md-4"><input name="name" class="form-control" placeholder="Area name" required></div>
+	<div class="col-md-3"><select name="level" class="form-select">{% for lv in area_levels %}<option value="{{lv}}" {{'selected' if lv=='woreda' else ''}}>{{lv}}</option>{% endfor %}</select></div>
+	<div class="col-md-3"><select name="parent_id" class="form-select"><option value="">No parent</option>{% for a in areas %}<option value="{{a.id}}">{{a.name}} ({{a.level}})</option>{% endfor %}</select></div>
+	<div class="col-md-2"><button class="btn btn-g w-100">{{t.add}}</button></div>
+</form>
+<div class="panel table-responsive mb-4"><table class="table table-sm table-bordered mb-0"><thead><tr><th>Name</th><th>Level</th><th>Parent</th><th>Actions</th></tr></thead><tbody>
+{% for a in areas %}<tr><td>{{a.name}}</td><td>{{a.level}}</td><td>{{a.parent_name or '-'}}</td><td><details><summary class="small">Edit / delete</summary>
+	<form method="post" class="row g-1 mt-2"><input type="hidden" name="do" value="area_update"><input type="hidden" name="id" value="{{a.id}}">
+		<div class="col-12"><input name="name" value="{{a.name}}" class="form-control form-control-sm" required></div>
+		<div class="col-12"><select name="level" class="form-select form-select-sm">{% for lv in area_levels %}<option value="{{lv}}" {{'selected' if a.level==lv else ''}}>{{lv}}</option>{% endfor %}</select></div>
+		<div class="col-12"><select name="parent_id" class="form-select form-select-sm"><option value="">No parent</option>{% for p in areas if p.id!=a.id %}<option value="{{p.id}}" {{'selected' if a.parent_id==p.id else ''}}>{{p.name}} ({{p.level}})</option>{% endfor %}</select></div>
+		<div class="col-12"><button class="btn btn-sm btn-g">{{t.save}}</button></div>
+	</form>
+	<form method="post" class="mt-1" onsubmit="return confirm('Delete this area?')"><input type="hidden" name="do" value="area_delete"><input type="hidden" name="id" value="{{a.id}}"><button class="btn btn-sm btn-outline-danger">Delete</button></form>
+</details></td></tr>{% else %}<tr><td colspan="4" class="text-muted">{{t.empty}}</td></tr>{% endfor %}
+</tbody></table></div>
+
+<h2 class="h6">Office types</h2>
+<form method="post" class="panel row g-2 mb-3"><input type="hidden" name="do" value="office_type">
+	<div class="col-md-5"><input name="name_en" class="form-control" placeholder="Office type (English)" required></div>
+	<div class="col-md-5"><input name="name_om" class="form-control" placeholder="Office type (Afaan Oromoo)"></div>
+	<div class="col-md-2"><button class="btn btn-g w-100">{{t.add}}</button></div>
+</form>
+<div class="panel table-responsive mb-4"><table class="table table-sm table-bordered mb-0"><thead><tr><th>English</th><th>Afaan Oromoo</th></tr></thead><tbody>
+{% for t2 in types %}<tr><td>{{t2.name_en}}</td><td>{{t2.name_om or '-'}}</td></tr>{% else %}<tr><td colspan="2" class="text-muted">{{t.empty}}</td></tr>{% endfor %}
+</tbody></table></div>
+
+<h2 class="h6">Offices</h2>
+<datalist id="officeNames">{% for n in office_names %}<option value="{{n}}">{% endfor %}</datalist>
+<form method="post" class="panel row g-2 mb-3"><input type="hidden" name="do" value="office">
+	<div class="col-md-3"><select name="office_name" class="form-select"><option value="">Select office name</option>{% for n in office_names %}<option value="{{n}}">{{n}}</option>{% endfor %}</select></div>
+	<div class="col-md-3"><input name="name" class="form-control" list="officeNames" placeholder="Or custom office name"></div>
+	<div class="col-md-3"><select name="area_id" class="form-select" required>{% for a in areas %}<option value="{{a.id}}">{{a.name}} ({{a.level}})</option>{% endfor %}</select></div>
+	<div class="col-md-3"><select name="office_type" class="form-select"><option value="">No type</option>{% for x in types %}<option value="{{x.id}}">{{x.name_en}}</option>{% endfor %}</select></div>
+	<div class="col-md-2"><select name="kind" class="form-select"><option value="regular" selected>Regular</option><option value="administrative">Administrative</option><option value="mayor">Mayor</option><option value="president">President</option></select></div>
+	<div class="col-md-2"><button class="btn btn-g w-100">{{t.add}}</button></div>
+</form>
+<div class="panel table-responsive"><table class="table table-sm table-bordered mb-0"><thead><tr><th>Office</th><th>Area</th><th>Level</th><th>Type</th><th>Kind</th><th>Actions</th></tr></thead><tbody>
+{% for o in offices %}<tr><td>{{o.name}}</td><td>{{o.area_name}}</td><td>{{o.level}}</td><td>{{o.type_name or '-'}}</td><td>{{o.kind}}</td><td><details><summary class="small">Edit / delete</summary>
+	<form method="post" class="row g-1 mt-2"><input type="hidden" name="do" value="office_update"><input type="hidden" name="id" value="{{o.id}}">
+		<div class="col-12"><input name="name" value="{{o.name}}" list="officeNames" class="form-control form-control-sm" required></div>
+		<div class="col-12"><select name="area_id" class="form-select form-select-sm">{% for a in areas %}<option value="{{a.id}}" {{'selected' if a.id==o.area_id else ''}}>{{a.name}} ({{a.level}})</option>{% endfor %}</select></div>
+		<div class="col-12"><select name="office_type" class="form-select form-select-sm"><option value="">No type</option>{% for x in types %}<option value="{{x.id}}" {{'selected' if x.id==o.office_type_id else ''}}>{{x.name_en}}</option>{% endfor %}</select></div>
+		<div class="col-12"><select name="kind" class="form-select form-select-sm">{% for kv in ['regular','administrative','mayor','president'] %}<option value="{{kv}}" {{'selected' if o.kind==kv else ''}}>{{kv}}</option>{% endfor %}</select></div>
+		<div class="col-12"><button class="btn btn-sm btn-g">{{t.save}}</button></div>
+	</form>
+	<form method="post" class="mt-1" onsubmit="return confirm('Delete this office?')"><input type="hidden" name="do" value="office_delete"><input type="hidden" name="id" value="{{o.id}}"><button class="btn btn-sm btn-outline-danger">Delete</button></form>
+</details></td></tr>{% else %}<tr><td colspan="6" class="text-muted">{{t.empty}}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

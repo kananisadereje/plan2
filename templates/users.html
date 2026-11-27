@@ -1,10 +1,124 @@
 {% extends 'base.html' %}{% block c %}<h1 class="h4">{{t.users}}</h1>
+{% for msg in get_flashed_messages() %}<div class="alert alert-warning py-2">{{msg}}</div>{% endfor %}
 <h2 class="h6 mt-4">Pending registrations</h2>
 <div class="panel table-responsive mb-4"><table class="table table-sm align-middle mb-0"><thead><tr><th>Applicant</th><th>Contact</th><th>Location</th><th>Work</th><th>FAN</th><th>Decision</th></tr></thead><tbody>
-{% for u in rows if u.approval_status=='pending' %}<tr><td>{% if u.profile_photo %}<img src="{{url_for('uploaded_file', name=u.profile_photo)}}" alt="Profile photo" width="48" height="48" class="rounded-circle object-fit-cover me-2">{% endif %}{{u.full_name}}<div class="small text-muted">{{u.job_type}}</div></td><td>{{u.email}}<br>{{u.phone_number}}</td><td>{{u.city_county}}, {{u.district}}<br>{{u.state}}, {{u.country}}</td><td>{{u.office_working}}</td><td>{{u.fan_number}}</td><td><form method="post" class="d-flex gap-1"><input type="hidden" name="action" value="approval"><input type="hidden" name="user_id" value="{{u.id}}"><button name="decision" value="approved" class="btn btn-sm btn-g">Approve</button><button name="decision" value="rejected" class="btn btn-sm btn-outline-danger">Reject</button></form></td></tr>
+{% for u in rows if u.approval_status=='pending' %}<tr><td>{% if u.profile_photo %}<img src="{{url_for('uploaded_file', name=u.profile_photo)}}" alt="Profile photo" width="48" height="48" class="rounded-circle object-fit-cover me-2">{% endif %}{{u.full_name}}<div class="small text-muted">{{u.job_type}}</div></td><td>{{u.email}}<br>{{u.phone_number}}</td><td>{{u.city_county}}, {{u.district}}<br>{{u.state}}, {{u.country}}</td><td>{{u.office_working}}</td><td>{{u.fan_number}}</td><td><form method="post" class="d-flex gap-1 align-items-center"><input type="hidden" name="action" value="approval"><input type="hidden" name="user_id" value="{{u.id}}"><select name="role" class="form-select form-select-sm" style="width:120px">{% for r in ['user','leader','supervisor','director'] %}<option value="{{r}}" {{'selected' if u.role==r else ''}}>{{t[r]}}</option>{% endfor %}</select><button name="decision" value="approved" class="btn btn-sm btn-g">Approve</button><button name="decision" value="rejected" class="btn btn-sm btn-outline-danger">Reject</button></form></td></tr>
 {% else %}<tr><td colspan="6" class="text-muted">No pending registrations.</td></tr>{% endfor %}</tbody></table></div>
-<h2 class="h6">Add account manually</h2><form method="post" class="panel row g-2 mb-3"><div class="col-md-3"><input name="name" class="form-control" placeholder="{{t.name}}" required></div>
-<div class="col-md-3"><input name="email" type="email" class="form-control" placeholder="{{t.email}}" required></div><div class="col-md-2"><input name="password" type="password" minlength="8" class="form-control" placeholder="{{t.password}}" required></div>
-<div class="col-md-2"><select name="role" class="form-select">{% for r in ['officer','leader','manager','admin'] %}<option value="{{r}}">{{t[r]}}</option>{% endfor %}</select></div>
-<div class="col-md-1"><select name="dept" class="form-select">{% for d in depts %}<option value="{{d.id}}">{{d.name_en}}</option>{% endfor %}</select></div><div class="col-md-1"><button class="btn btn-g w-100">{{t.add}}</button></div></form>
-<div class="panel table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Account status</th></tr></thead><tbody>{% for u in rows if u.approval_status!='pending' %}<tr><td>{{u.full_name}}</td><td>{{u.email}}</td><td>{{t[u.role]}}</td><td>{{u.name_en or '-'}}</td><td>{{u.approval_status}}</td></tr>{% else %}<tr><td colspan="5" class="text-muted">No accounts yet.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
+
+<h2 class="h6">Add account manually</h2>
+<form method="post" class="panel row g-2 mb-3">
+	<div class="col-md-2"><input name="name" class="form-control" placeholder="{{t.name}}" required></div>
+	<div class="col-md-3"><input name="email" type="email" class="form-control" placeholder="{{t.email}}" required></div>
+	<div class="col-md-2"><input name="password" type="password" minlength="8" class="form-control" placeholder="{{t.password}}" required></div>
+	<div class="col-md-2"><select name="role" class="form-select" required> <option value="">Select role</option>{% for r in ['user','leader','supervisor','director','admin'] %}<option value="{{r}}">{{t[r]}}</option>{% endfor %}</select></div>
+	<!--<div class="col-md-1"><select name="dept" class="form-select"><option value="">-</option>{% for d in depts %}<option value="{{d.id}}">{{d.name_en}}</option>{% endfor %}</select></div>-->
+	<div class="col-md-3"><select name="area_0" id="area0" class="form-select"><option value="">Select parent</option>{% for a in areas if a.level=='federal' %}<option value="{{a.id}}">{{a.name}}</option>{% endfor %}</select></div>
+	<div class="col-md-3"><select name="area_1" id="area1" class="form-select"><option value="">Select region / city</option></select></div>
+	<div class="col-md-3"><select name="area_2" id="area2" class="form-select"><option value="">-</option></select></div>
+	<div class="col-md-3"><select name="area_3" id="area3" class="form-select"><option value="">-</option></select></div>
+	<div class="col-md-3"><select name="area_4" id="area4" class="form-select"><option value="">-</option></select></div>
+	<div class="col-md-4"><select name="office" id="officeSelect" class="form-select"><option value="">Name office</option>{% for o in offices %}<option value="{{o.id}}">{{o.name}} ({{o.area_name}})</option>{% endfor %}</select></div>
+	<div class="col-md-3"><select name="position" class="form-select"> <option value="">position job</option><option value="Expert">Expert</option><option value="Leader">Leader</option><option value="Other">Other</option></select></div>
+	<!--<div class="col-md-3"><input name="position_other" class="form-control" placeholder="Other type of work"></div>-->
+	<div class="col-md-12"><details><summary class="small">Add another area</summary>
+		<div class="row g-2 mt-2">
+			<div class="col-md-3"><input name="new_area_name" class="form-control" placeholder="New area name"></div>
+			<div class="col-md-2"><select name="new_area_level" id="newAreaLevel" class="form-select"><option value="federal">Federal</option><option value="region">Region</option><option value="zone">Zone</option><option value="city">City</option><option value="subcity">Sub-city</option><option value="woreda">Woreda</option></select></div>
+			<div class="col-md-4"><select name="new_area_parent" id="newAreaParent" class="form-select"><option value="">Top level (federal)</option>{% for a in areas %}<option value="{{a.id}}">{{a.name}} ({{a.level}})</option>{% endfor %}</select></div>
+		</div>
+	</details></div>
+	<div class="col-md-12"><details><summary class="small">Add a new office instead of selecting one</summary>
+		<div class="row g-2 mt-2">
+			<input type="hidden" name="new_office_area" id="newOfficeArea">
+			<div class="col-md-3"><input name="new_office" class="form-control" placeholder="New office name"></div>
+			<div class="col-md-2"><select name="new_office_type" class="form-select"><option value="">No office type</option>{% for x in types %}<option value="{{x.id}}">{{x.name_en}}</option>{% endfor %}</select></div>
+			<div class="col-md-2"><input name="new_office_type_name" class="form-control" placeholder="Or new type name"></div>
+			<div class="col-md-2"><select name="new_office_kind" class="form-select"><option value="regular">Regular</option><option value="administrative">Administrative</option><option value="mayor">Mayor</option><option value="president">President</option></select></div>
+		</div>
+	</details></div>
+	<div class="col-md-12"><button class="btn btn-g">{{t.add}}</button></div>
+</form>
+<script>
+(function(){
+	var areas={{ areas_json|tojson }};
+	var offices={{ offices_json|tojson }};
+	var ids=['area0','area1','area2','area3','area4'];
+	var labels=['Select parent','Select region / city','Select city / zone (region only)','Select sub-city / woreda','Select woreda'];
+	var office=document.getElementById('officeSelect');
+	var newOfficeArea=document.getElementById('newOfficeArea');
+	var newAreaParent=document.getElementById('newAreaParent');
+	var newAreaLevel=document.getElementById('newAreaLevel');
+	function children(pid){return areas.filter(function(a){return String(a.parent_id||'')===String(pid||'')}).sort(function(a,b){return a.id-b.id})}
+	function fill(sel,list,label){
+		var current=sel.value;
+		sel.innerHTML='';
+		var opt=document.createElement('option');opt.value='';opt.textContent=label;sel.appendChild(opt);
+		list.forEach(function(a){var o=document.createElement('option');o.value=a.id;o.textContent=a.name+' ('+a.level+')';sel.appendChild(o)});
+		sel.value=Array.prototype.some.call(sel.options,function(o){return o.value===current})?current:'';
+	}
+	function deepest(){for(var i=ids.length-1;i>=0;i--){var s=document.getElementById(ids[i]);if(s&&s.value)return s.value}return ''}
+	function refresh(){
+		var a0=document.getElementById('area0'),a1=document.getElementById('area1'),a2=document.getElementById('area2'),a3=document.getElementById('area3'),a4=document.getElementById('area4'),second=null;
+		fill(a1,children(a0.value),labels[1]);
+		var first=areas.filter(function(a){return String(a.id)===String(a1.value)})[0];
+		var skipCity=!!first&&first.level==='city';
+		a2.parentNode.classList.toggle('d-none',skipCity);
+		a2.required=!!first&&first.level==='region';
+		if(skipCity){
+			a2.value='';
+			var cityChildren=children(a1.value).filter(function(a){return a.level==='subcity'||a.level==='woreda'});
+			fill(a3,cityChildren,'Select sub-city / woreda');
+		}
+		else{
+			fill(a2,children(a1.value),labels[2]);
+			second=areas.filter(function(a){return String(a.id)===String(a2.value)})[0];
+			var nextChildren=children(a2.value);
+			fill(a3,second&&second.level==='zone'?nextChildren.filter(function(a){return a.level==='woreda'}):nextChildren,
+				second&&second.level==='zone'?'Select woreda':'Select sub-city');
+		}
+		fill(a4,children(a3.value),labels[4]);
+		var area=deepest();
+		var current=areas.filter(function(a){return String(a.id)===String(area)})[0];
+		fill(office,offices.filter(function(o){return !area||String(o.area_id)===String(area)}),'No office');
+		newOfficeArea.value=area;
+		newAreaParent.value=!current?'':(current.level==='woreda'?(current.parent_id||''):area);
+		var zoneSelected=!!((second&&second.level==='zone')||(current&&current.level==='zone'));
+		var subcityOption=newAreaLevel.querySelector('option[value="subcity"]');
+		if(subcityOption){subcityOption.hidden=zoneSelected;subcityOption.disabled=zoneSelected}
+		if(zoneSelected&&newAreaLevel.value==='subcity')newAreaLevel.value='woreda';
+		var next='region';
+		if(current){
+			if(current.level==='federal')next='region';
+			else if(current.level==='region')next='city';
+			else if(current.level==='city')next=children(area).some(function(a){return a.level==='woreda'})?'woreda':'subcity';
+			else if(current.level==='zone')next='woreda';
+			else next='woreda';
+		}
+		newAreaLevel.value=next;
+	}
+	ids.forEach(function(id){var s=document.getElementById(id);if(s)s.addEventListener('change',refresh)});
+	refresh();
+})();
+</script>
+
+<div class="panel table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Office</th><th>Office of working</th><th>Account status</th><th>Assign office</th><th>Actions</th></tr></thead><tbody>
+{% for u in rows if u.approval_status!='pending' %}<tr>
+	<td>{{u.full_name}}</td><td>{{u.email}}</td><td>{{t[u.role]}}</td><td>{{u.name_en or '-'}}</td><td>{{u.office_name or '-'}}</td>
+	<td><form method="post" class="d-flex gap-1"><input type="hidden" name="action" value="position"><input type="hidden" name="user_id" value="{{u.id}}"><select name="position" class="form-select form-select-sm" style="width:110px"><option value="Expert" {{'selected' if u.office_working=='Expert' else ''}}>Expert</option><option value="Leader" {{'selected' if u.office_working=='Leader' else ''}}>Leader</option><option value="Other" {{'selected' if u.office_working and u.office_working not in ('Expert','Leader') else ''}}>Other</option></select><input name="position_other" class="form-control form-control-sm" style="width:130px" value="{{u.office_working or ''}}" placeholder="Other name"><button class="btn btn-sm btn-outline-dark">Set</button></form></td>
+	<td>{{u.approval_status}}</td>
+	<td><form method="post" class="d-flex gap-1"><input type="hidden" name="action" value="office"><input type="hidden" name="user_id" value="{{u.id}}"><select name="office" class="form-select form-select-sm" style="width:170px"><option value="">No office</option>{% for o in offices %}<option value="{{o.id}}" {{'selected' if u.office_id==o.id else ''}}>{{o.name}} ({{o.area_name}})</option>{% endfor %}</select><button class="btn btn-sm btn-outline-dark">Set</button></form></td>
+	<td><details><summary class="small">Edit / delete</summary><form method="post" class="row g-1 mt-2">
+		<input type="hidden" name="action" value="edit"><input type="hidden" name="user_id" value="{{u.id}}">
+		<div class="col-12"><input name="name" class="form-control form-control-sm" value="{{u.full_name}}" required></div>
+		<div class="col-12"><input name="email" type="email" class="form-control form-control-sm" value="{{u.email}}" required></div>
+		<div class="col-12"><input name="password" type="password" class="form-control form-control-sm" placeholder="New password (optional)"></div>
+		<div class="col-12"><select name="role" class="form-select form-select-sm">{% for r in ['user','leader','supervisor','director','admin'] %}<option value="{{r}}" {{'selected' if u.role==r else ''}}>{{t[r]}}</option>{% endfor %}</select></div>
+		<div class="col-12"><select name="dept" class="form-select form-select-sm"><option value="">-</option>{% for d in depts %}<option value="{{d.id}}" {{'selected' if u.department_id==d.id else ''}}>{{d.name_en}}</option>{% endfor %}</select></div>
+		<div class="col-12"><select name="office" class="form-select form-select-sm"><option value="">No office</option>{% for o in offices %}<option value="{{o.id}}" {{'selected' if u.office_id==o.id else ''}}>{{o.name}} ({{o.area_name}})</option>{% endfor %}</select></div>
+		<div class="col-12"><select name="position" class="form-select form-select-sm"><option value="Expert" {{'selected' if u.office_working=='Expert' else ''}}>Expert</option><option value="Leader" {{'selected' if u.office_working=='Leader' else ''}}>Leader</option><option value="Other" {{'selected' if u.office_working and u.office_working not in ('Expert','Leader') else ''}}>Other</option></select></div>
+		<div class="col-12"><input name="position_other" class="form-control form-control-sm" value="{{u.office_working or ''}}" placeholder="Other name"></div>
+		<div class="col-12"><select name="approval_status" class="form-select form-select-sm">{% for s in ['approved','pending','rejected'] %}<option value="{{s}}" {{'selected' if u.approval_status==s else ''}}>{{s}}</option>{% endfor %}</select></div>
+		<div class="col-12"><label class="small"><input type="checkbox" name="active" value="1" {{'checked' if u.active else ''}}> Active</label></div>
+		<div class="col-12"><button class="btn btn-sm btn-g">Save</button></div>
+	</form><form method="post" class="mt-2" onsubmit="return confirm('Delete this account?')"><input type="hidden" name="action" value="delete"><input type="hidden" name="user_id" value="{{u.id}}"><button class="btn btn-sm btn-outline-danger">Delete</button></form></details></td>
+</tr>{% else %}<tr><td colspan="9" class="text-muted">No accounts yet.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
