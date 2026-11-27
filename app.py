@@ -4,6 +4,7 @@ from decimal import Decimal, InvalidOperation
 import uuid
 from functools import wraps
 from flask import Flask, g, render_template, request, redirect, url_for, session, send_file, send_from_directory, jsonify, abort, flash
+import re
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
@@ -468,7 +469,7 @@ def ctx():
 @app.route('/lang/<l>')
 def lang(l):
     if l in T: session['lang'] = l
-    return redirect(request.referrer or url_for('home'))
+    return redirect(request.referrer or url_for('index'))
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -553,15 +554,61 @@ def login():
     if request.method == 'POST':
         r = q("SELECT * FROM users WHERE email=%s AND active AND approval_status='approved'", (request.form['email'].lower(),), one=True)
         if r and check_password_hash(r['password_hash'], request.form['password']):
-            login_user(U(r)); audit('login'); return redirect(url_for('home'))
+            login_user(U(r)); audit('login'); return redirect(url_for('dashboard'))
         err = True
     return render_template('login.html', err=err)
 @app.route('/logout')
-def logout(): logout_user(); return redirect(url_for('login'))
+def logout(): logout_user(); return redirect(url_for('index'))
 
 @app.route('/')
+def index():
+    return render_template('index.html')
+
+@app.route('/about')
+def about():
+    return render_template('about.html')
+
+@app.route('/services')
+def services():
+    return render_template('services.html')
+
+@app.route('/vision-mission')
+def vision_mission():
+    return render_template('vision_mission.html')
+
+def ai_answer(question):
+    qn = (question or '').strip()
+    q = qn.lower()
+    if not q:
+        return 'Please ask a question about 2PMSG.'
+    rules = [
+        (['register', 'account', 'sign up', 'signup'], 'To register, open Create an account, complete required profile details, and submit. An administrator must approve your account before you can sign in.'),
+        (['login', 'sign in', 'password'], 'Use the Sign in page with your approved email and password. If you cannot sign in, confirm your account is approved and active.'),
+        (['plan', 'planning', 'annual', 'target', 'activity'], 'Planning in 2PMSG lets users create annual plans, activities, targets, units, weights, and assignments. Plans can be submitted for review and approval.'),
+        (['performance', 'daily', 'weekly', 'monthly', 'quarterly', 'actual'], 'Performance tracking records actual results against planned targets by period. Users can submit evidence and progress for review.'),
+        (['approve', 'approval', 'review', 'supervisor', 'director', 'leader'], 'Workflow moves work through roles: user, team leader, supervisor, and director. Authorized reviewers approve, reject, comment, or forward items.'),
+        (['dispatch', 'inbox', 'office', 'send'], 'Dispatch & Inbox routes plans/performance between offices. It keeps routing history and supports administrative forwarding.'),
+        (['report', 'analytics', 'export', 'pdf', 'excel', 'dashboard'], 'Reports & Analytics provide dashboards and periodic summaries. Authorized users can export performance data to Excel or PDF.'),
+        (['vision', 'mission', 'value'], 'Vision: transparent, accountable, result-oriented government performance management. Mission: enable effective planning, execution, measurement, and evidence-based decisions. Core values: accountability, transparency, integrity, service, collaboration, innovation.'),
+        (['service', 'feature', 'what can'], '2PMSG services include planning management, performance tracking, approval workflow, dispatch/inbox, reports/analytics, exports, and admin/audit controls.'),
+        (['admin', 'user management', 'organization'], 'Admins manage user accounts, approvals, roles, offices, organization structure, and system settings.'),
+        (['2pmsg', 'system', 'about'], '2PMSG is a Government Planning and Performance Management System for planning, executing, monitoring, and evaluating institutional performance with accountability and transparency.'),
+    ]
+    for keys, ans in rules:
+        if any(k in q for k in keys):
+            return ans
+    return 'I can answer questions about 2PMSG: registration, planning, performance, approvals/workflow, dispatch, reports, vision/mission, and administration. Please ask a specific question.'
+
+@app.route('/api/ai-assistant', methods=['POST'])
+def ai_assistant():
+    data = request.get_json(silent=True) or {}
+    question = data.get('question') or request.form.get('question') or ''
+    answer = ai_answer(question)
+    return jsonify(answer=answer)
+
+@app.route('/dashboard')
 @login_required
-def home():
+def dashboard():
     own_only = current_user.role in ROLES_EDIT
     kpi = q("""SELECT r.* FROM annual_performances r JOIN activities a ON a.id=r.activity_id
         WHERE r.year=EXTRACT(year FROM now())::int

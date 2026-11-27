@@ -1,0 +1,64 @@
+{% extends 'base.html' %}{% block l %}
+<main class="container py-4">
+  <section class="hero mb-4">
+    <p class="text-uppercase small mb-2">Government Digital Service</p>
+    <h1 class="display-6 fw-semibold">Planning and Performance Management System (2PMSG)</h1>
+    <p class="col-lg-8 mb-4">A unified platform for government institutions to plan, execute, monitor, and evaluate performance with transparency, accountability, and evidence-based decision making.</p>
+    <div class="d-flex gap-2 flex-wrap"><a href="{{url_for('login')}}" class="btn btn-outline-light">Sign In</a><a href="#ai-assistant" class="btn btn-outline-light">{{t.ask_ai}}</a></div>
+  </section>
+
+  <section class="row g-3 mb-4">
+    <div class="col-md-4"><div class="panel value"><h2 class="h5">Plan</h2><p class="mb-0">Create annual plans, activities, targets, and assignments aligned with institutional objectives.</p></div></div>
+    <div class="col-md-4"><div class="panel value"><h2 class="h5">Perform</h2><p class="mb-0">Capture daily, weekly, monthly, quarterly, and annual performance with evidence and approvals.</p></div></div>
+    <div class="col-md-4"><div class="panel value"><h2 class="h5">Report</h2><p class="mb-0">Track progress through dashboards, dispatch workflow, audit trails, and exportable reports.</p></div></div>
+  </section>
+
+  <section class="row g-3 mb-4">
+    <div class="col-md-6"><div class="panel h-100"><h2 class="h5">About 2PMSG</h2><p class="mb-2">2PMSG supports government offices in managing the full planning-to-performance cycle. It connects users, team leaders, supervisors, and directors through structured workflows.</p><a href="{{url_for('about')}}">Learn more</a></div></div>
+    <div class="col-md-6"><div class="panel h-100"><h2 class="h5">Core Services</h2><ul class="mb-2"><li>Annual and periodic planning</li><li>Performance capture and approval</li><li>Role-based workflow and dispatch</li><li>Analytics, reporting, and audit</li></ul><a href="{{url_for('services')}}">View services</a></div></div>
+  </section>
+
+  <section class="row g-3 mb-4">
+    <div class="col-md-4"><div class="panel value"><h2 class="h6">Vision</h2><p class="mb-0">Transparent, accountable, and data-driven government performance management.</p></div></div>
+    <div class="col-md-4"><div class="panel value"><h2 class="h6">Mission</h2><p class="mb-0">Digitize planning and performance processes to improve service delivery and decision quality.</p></div></div>
+    <div class="col-md-4"><div class="panel value"><h2 class="h6">Core Values</h2><p class="mb-0">Accountability, transparency, service, integrity, collaboration, and innovation.</p></div></div>
+  </section>
+
+  <section id="ai-assistant" class="panel">
+    <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 mb-0">{{t.ask_ai}}</h2><span class="small text-muted">Text or voice</span></div>
+    <div id="chatLog" class="border rounded p-3 mb-3 bg-light" style="height:260px;overflow:auto"><div><b>AI:</b> Ask me about 2PMSG planning, performance, workflow, approvals, reports, or account registration.</div></div>
+    <div class="row g-2">
+      <div class="col-md-9"><input id="chatInput" class="form-control" placeholder="{{t.ask_placeholder}}"></div>
+      <div class="col-md-3 d-flex gap-2"><button id="voiceBtn" class="btn btn-outline-dark w-50" type="button">{{t.voice}}</button><button id="sendBtn" class="btn btn-g w-50" type="button">{{t.send}}</button></div>
+    </div>
+    <div id="voiceStatus" class="small text-muted mt-2"></div>
+  </section>
+</main>
+<script>
+(function(){
+  var log=document.getElementById('chatLog'),input=document.getElementById('chatInput'),send=document.getElementById('sendBtn'),voice=document.getElementById('voiceBtn'),status=document.getElementById('voiceStatus');
+  function add(who,text){var d=document.createElement('div');d.className='mb-2';d.innerHTML='<b>'+who+':</b> '+text.replace(/</g,'&lt;');log.appendChild(d);log.scrollTop=log.scrollHeight;}
+  async function ask(){
+    var q=input.value.trim(); if(!q) return; add('You',q); input.value=''; send.disabled=true;
+    try{
+      var r=await fetch('{{url_for("ai_assistant")}}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});
+      var d=await r.json(); add('AI',d.answer||'No answer available.');
+      if(window.speechSynthesis && d.answer){var u=new SpeechSynthesisUtterance(d.answer); speechSynthesis.cancel(); speechSynthesis.speak(u);}
+    }catch(e){add('AI','Unable to answer right now.');}
+    send.disabled=false; input.focus();
+  }
+  send.addEventListener('click',ask);
+  input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ask();}});
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){voice.disabled=true; status.textContent='Voice input is not supported in this browser.';}
+  else{
+    var rec=new SR(); rec.lang='en-US'; rec.interimResults=false;
+    rec.onstart=function(){status.textContent='{{t.listening}}'; voice.classList.add('btn-danger');};
+    rec.onend=function(){status.textContent=''; voice.classList.remove('btn-danger');};
+    rec.onerror=function(){status.textContent='Voice input unavailable.'; voice.classList.remove('btn-danger');};
+    rec.onresult=function(e){input.value=e.results[0][0].transcript; ask();};
+    voice.addEventListener('click',function(){try{rec.start();}catch(_){}});
+  }
+})();
+</script>
+{% endblock %}

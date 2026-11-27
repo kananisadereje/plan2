@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block c %}
-<div class="d-flex justify-content-between align-items-center mb-2"><h1 class="h4 mb-0">{{t.dispatch}}</h1><a class="btn btn-sm btn-outline-dark" href="{{url_for('home')}}">{{t.dashboard}}</a></div>
+<div class="d-flex justify-content-between align-items-center mb-2"><h1 class="h4 mb-0">{{t.dispatch}}</h1><a class="btn btn-sm btn-outline-dark" href="{{url_for('dashboard')}}">{{t.dashboard}}</a></div>
 {% if err == 'noroute' %}<div class="alert alert-warning py-2">No valid destination was selected. Choose one of the destinations configured for your office.</div>{% endif %}
 
 <div class="panel mb-3">
